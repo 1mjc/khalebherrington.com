@@ -1,10 +1,11 @@
 /* ==========================================================================
    Khaleb Herrington — portfolio behaviour
-   Reads SITE and WORKS from works.js. No build step, no dependencies.
+   Reads SITE and ITEMS from works.js. No build step, no dependencies.
    ========================================================================== */
 (() => {
   'use strict';
 
+  const ITEMS = (SITE.showSamples ? WORKS : WORKS.filter((w) => !w.sample));
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,7 +137,7 @@
   const hasSale = (w) => w.mint && w.mint.status === 'available';
   const hasMint = (w) => Boolean(w.mint);
   let filter = 'all';
-  let visible = WORKS.slice();
+  let visible = ITEMS.slice();
 
   const filters = {
     all: () => true,
@@ -158,10 +159,10 @@
   const grid = $('#grid'), count = $('#count');
 
   function renderGrid() {
-    visible = WORKS.filter(filters[filter]);
+    visible = ITEMS.filter(filters[filter]);
     if (!visible.length) {
       grid.innerHTML = '';
-      count.textContent = filter === 'sale' ? 'Nothing is for sale right now. New mints are announced here first.' : 'No pieces in this view yet.';
+      count.textContent = !ITEMS.length ? 'New work is being added. The shop is open in the meantime.' : filter === 'sale' ? 'Nothing is for sale right now. New mints are announced here first.' : 'No pieces in this view yet.';
       return;
     }
     count.textContent = `${visible.length} ${visible.length === 1 ? 'piece' : 'pieces'}`;
@@ -197,7 +198,7 @@
      Available-to-collect strip
      ------------------------------------------------------------------ */
   function renderMints() {
-    const list = WORKS.filter((w) => hasMint(w) && w.mint.status !== 'sold');
+    const list = ITEMS.filter((w) => hasMint(w) && w.mint.status !== 'sold');
     const sec = $('#mints');
     sec.hidden = !list.length;
     $('#navMints').hidden = !list.length;
@@ -286,7 +287,7 @@
   }
 
   function openPiece(id, replace) {
-    const w = WORKS.find((x) => x.id === id);
+    const w = ITEMS.find((x) => x.id === id);
     if (!w) return;
     if (!dlg.open) { opener = document.activeElement; dlg.showModal(); document.documentElement.classList.add('lock'); }
     fillPiece(w);
@@ -295,7 +296,7 @@
   }
 
   function step(dir) {
-    const list = visible.some((w) => current && w.id === current.id) ? visible : WORKS;
+    const list = visible.some((w) => current && w.id === current.id) ? visible : ITEMS;
     const i = list.findIndex((w) => w.id === current.id);
     openPiece(list[(i + dir + list.length) % list.length].id, true);
   }
@@ -317,7 +318,7 @@
 
   function fromHash() {
     const id = decodeURIComponent(location.hash.slice(1));
-    if (id && WORKS.some((w) => w.id === id)) openPiece(id, true);
+    if (id && ITEMS.some((w) => w.id === id)) openPiece(id, true);
     else if (dlg.open) dlg.close();
   }
   window.addEventListener('hashchange', fromHash);
@@ -325,14 +326,41 @@
   /* ------------------------------------------------------------------
      Site chrome
      ------------------------------------------------------------------ */
+  function setLink(sel, href, text) {
+    const el = $(sel); if (!el) return;
+    const on = Boolean(href);
+    (el.closest('li') || el).hidden = !on;
+    if (on) { el.href = href; if (text) el.textContent = text; }
+  }
+
   function fillSite() {
     $('#year').textContent = new Date().getFullYear();
     $('#booking').textContent = SITE.booking || '';
-    $('#email').href = 'mailto:' + SITE.email;
-    $('#email').textContent = SITE.email;
-    $('#instagram').href = SITE.instagram;
-    $('#manifoldProfile').href = SITE.manifoldProfile;
-    $('#manifold2').href = SITE.manifoldProfile;
+    $('#booking').hidden = !SITE.booking;
+    setLink('#email', SITE.email && 'mailto:' + SITE.email, SITE.email);
+    setLink('#instagram', SITE.instagram);
+    setLink('#manifold2', SITE.manifoldProfile);
+    setLink('#manifoldProfile', SITE.manifoldProfile);
+    setLink('#shopLink', SITE.shop && SITE.shop.url);
+    if (!ITEMS.length) $('.filters').hidden = true;
+  }
+
+  function renderShop() {
+    const shop = SITE.shop; const sec = $('#shop');
+    const ok = shop && shop.url;
+    sec.hidden = !ok; $('#navShop').hidden = !ok;
+    if (!ok) return;
+    $('#shopNote').textContent = shop.note || '';
+    $('#shopAll').href = shop.url;
+    $('#shopList').innerHTML = (shop.products || []).map((p) => `
+      <article class="shop-item">
+        <a class="shop-art" href="${esc(p.url || shop.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(p.title)} on Printify">
+          ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy">` : '<img class="shop-mark" src="assets/mark-white.svg" alt="">'}
+        </a>
+        <h3>${esc(p.title)}</h3>
+        <p class="mint-line"><span><strong>${esc(p.price || '')}</strong></span></p>
+        <a class="btn" href="${esc(p.url || shop.url)}" target="_blank" rel="noopener noreferrer">Buy on Printify</a>
+      </article>`).join('');
   }
 
   const bar = $('#bar');
@@ -394,6 +422,7 @@
      Init
      ------------------------------------------------------------------ */
   fillSite();
+  renderShop();
   renderGrid();
   renderMints();
   inkHero();

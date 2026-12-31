@@ -5,10 +5,29 @@
    ========================================================================== */
 
 const SITE = {
-  email: 'hello@example.com',                      // TODO: your email
-  instagram: 'https://instagram.com/yourhandle',   // TODO: your Instagram
-  manifoldProfile: 'https://manifold.xyz/@yourname', // TODO: your Manifold profile
-  booking: 'Books open for November. Send placement, size and a few references.'
+  // Leave any of these as '' and the link is hidden on the site.
+  email: '',          // e.g. 'khaleb@khalebherrington.com'
+  instagram: '',      // e.g. 'https://instagram.com/yourhandle'
+  manifoldProfile: '',// e.g. 'https://manifold.xyz/@yourname'
+  booking: '',        // e.g. 'Books open for February. Send placement, size and references.'
+
+  // The sample pieces below are placeholders. They stay hidden until you add real work.
+  // Set to true only if you want to preview the layout with the samples.
+  showSamples: false,
+
+  // Print-on-demand shop (Printify Pop-Up Store). Printify handles checkout and shipping.
+  shop: {
+    url: 'https://khalebherrington.printify.me/',
+    note: 'Printed on demand and shipped by Printify. Checkout happens on their site.',
+    products: [
+      {
+        title: "Playtime's Over",
+        price: '$33.30',
+        url: 'https://khalebherrington.printify.me/product/37186418',
+        image: '' // optional: 'images/playtimes-over-shirt.jpg'. Blank shows your starburst mark.
+      }
+    ]
+  }
 };
 
 /* --------------------------------------------------------------------------
@@ -38,6 +57,7 @@ const SITE = {
 const WORKS = [
   {
     id: 'moth-reliquary',
+    sample: true,
     kind: 'tattoo',
     title: 'Moth reliquary',
     year: 2026,
@@ -58,6 +78,7 @@ const WORKS = [
   },
   {
     id: 'salt-circle',
+    sample: true,
     kind: 'tattoo',
     title: 'Salt circle',
     year: 2026,
@@ -76,6 +97,7 @@ const WORKS = [
   },
   {
     id: 'the-drowned-hour',
+    sample: true,
     kind: 'tattoo',
     title: 'The drowned hour',
     year: 2025,
@@ -94,6 +116,7 @@ const WORKS = [
   },
   {
     id: 'hollow-saint',
+    sample: true,
     kind: 'tattoo',
     title: 'Hollow saint',
     year: 2025,
@@ -113,6 +136,7 @@ const WORKS = [
   },
   {
     id: 'nine-veils',
+    sample: true,
     kind: 'tattoo',
     title: 'Nine veils',
     year: 2024,
@@ -131,6 +155,7 @@ const WORKS = [
   },
   {
     id: 'tide-before-name',
+    sample: true,
     kind: 'art',
     title: 'Tide before name',
     year: 2026,
@@ -157,6 +182,7 @@ const WORKS = [
   },
   {
     id: 'black-sun-study',
+    sample: true,
     kind: 'art',
     title: 'Black sun study',
     year: 2025,
@@ -182,6 +208,7 @@ const WORKS = [
   },
   {
     id: 'witness',
+    sample: true,
     kind: 'art',
     title: 'Witness',
     year: 2026,
@@ -208,6 +235,7 @@ const WORKS = [
   },
   {
     id: 'ash-liturgy',
+    sample: true,
     kind: 'art',
     title: 'Ash liturgy',
     year: 2024,
