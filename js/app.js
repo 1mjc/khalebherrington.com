@@ -130,6 +130,7 @@
   }
 
   const imgFor = (w) => w.image || plate(w.id, w.ratio || 1.25);
+  const thumbFor = (w) => w.thumb || imgFor(w);
 
   /* ------------------------------------------------------------------
      State & helpers
@@ -137,15 +138,7 @@
   const kindYear = (w) => [KIND[w.kind], w.year].filter(Boolean).join(', ');
   const hasSale = (w) => w.mint && w.mint.status === 'available';
   const hasMint = (w) => Boolean(w.mint);
-  let filter = 'all';
   let visible = ITEMS.slice();
-
-  const filters = {
-    all: () => true,
-    tattoo: (w) => w.kind === 'tattoo',
-    art: (w) => w.kind === 'art',
-    sale: hasSale
-  };
 
   function badge(w) {
     if (!hasMint(w)) return '';
@@ -155,23 +148,21 @@
   }
 
   /* ------------------------------------------------------------------
-     Grid
+     Grid, with sorting by time, collection or medium
      ------------------------------------------------------------------ */
-  const grid = $('#grid'), count = $('#count');
+  const grid = $('#grid'), count = $('#count'), dirBtn = $('#dir');
+  let sortBy = 'time', newestFirst = true;
 
-  function renderGrid() {
-    visible = ITEMS.filter(filters[filter]);
-    if (!visible.length) {
-      grid.innerHTML = '';
-      count.textContent = !ITEMS.length ? 'New work is being added. The shop is open in the meantime.' : filter === 'sale' ? 'Nothing is for sale right now. New mints are announced here first.' : 'No pieces in this view yet.';
-      return;
-    }
-    count.textContent = `${visible.length} ${visible.length === 1 ? 'piece' : 'pieces'}`;
-    grid.innerHTML = visible.map((w) => `
+  // ITEMS is kept newest first, undated pieces last, so this is the base order.
+  const rank = new Map(ITEMS.map((w, n) => [w.id, n]));
+  const yearNum = (w) => (w.year ? parseInt(w.year, 10) : null);
+
+  function card(w) {
+    return `
       <article class="card">
         <button type="button" data-id="${esc(w.id)}" aria-label="Open ${esc(w.title)}">
           <span class="thumb" style="aspect-ratio: 1 / ${w.ratio || 1.25}">
-            <img src="${imgFor(w)}" alt="${esc(w.alt || w.title)}" loading="lazy" decoding="async">
+            <img src="${thumbFor(w)}" alt="${esc(w.alt || w.title)}" loading="lazy" decoding="async">
             ${badge(w)}
           </span>
           <span class="card-meta">
@@ -179,23 +170,53 @@
             <span class="card-sub">${esc(kindYear(w))}</span>
           </span>
         </button>
-      </article>`).join('');
+      </article>`;
   }
 
-  document.querySelectorAll('.filters button[data-filter]').forEach((b) => {
-    const f = filters[b.dataset.filter];
-    if (f && !ITEMS.some(f)) b.hidden = true;
-  });
-  const shown = document.querySelectorAll('.filters button:not([hidden])');
-  if (shown.length <= 2) $('.filters').hidden = true;
+  function buildGroups() {
+    if (sortBy === 'time') {
+      const dated = ITEMS.filter((w) => yearNum(w) !== null).sort((a, b) => (yearNum(b) - yearNum(a)) || (rank.get(a.id) - rank.get(b.id)));
+      const undated = ITEMS.filter((w) => yearNum(w) === null);
+      if (!newestFirst) dated.reverse();
+      const by = new Map();
+      dated.forEach((w) => { if (!by.has(w.year)) by.set(w.year, []); by.get(w.year).push(w); });
+      const groups = [...by].map(([name, items]) => ({ name, items }));
+      if (undated.length) groups.push({ name: groups.length ? 'Undated' : '', items: undated });
+      return groups;
+    }
+    const key = sortBy === 'collection' ? 'collection' : 'medium';
+    const by = new Map();
+    ITEMS.forEach((w) => { const k = w[key] || 'Other'; if (!by.has(k)) by.set(k, []); by.get(k).push(w); });
+    return [...by].map(([name, items]) => ({ name, items }));
+  }
 
-  $('.filters').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-filter]');
-    if (!b) return;
-    filter = b.dataset.filter;
-    document.querySelectorAll('.filters button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  function renderGrid() {
+    if (!ITEMS.length) {
+      grid.innerHTML = '';
+      visible = [];
+      count.textContent = 'New work is being added. The shop is open in the meantime.';
+      return;
+    }
+    dirBtn.hidden = sortBy !== 'time';
+    dirBtn.textContent = newestFirst ? 'Newest first' : 'Oldest first';
+    const groups = buildGroups();
+    visible = groups.flatMap((g) => g.items);
+    count.textContent = `${visible.length} ${visible.length === 1 ? 'piece' : 'pieces'}`;
+    grid.innerHTML = groups.map((g) => `
+      <section class="group">
+        ${g.name ? `<h3 class="group-title">${esc(g.name)} <span class="group-n">${g.items.length}</span></h3>` : ''}
+        <div class="grid">${g.items.map(card).join('')}</div>
+      </section>`).join('');
+  }
+
+  document.querySelector('.seg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sort]');
+    if (!b || b.dataset.sort === sortBy) return;
+    sortBy = b.dataset.sort;
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     renderGrid();
   });
+  dirBtn.addEventListener('click', () => { newestFirst = !newestFirst; renderGrid(); });
 
   grid.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-id]');
@@ -350,7 +371,7 @@
     setLink('#manifold2', SITE.manifoldProfile);
     setLink('#manifoldProfile', SITE.manifoldProfile);
     setLink('#shopLink', SITE.shop && SITE.shop.url);
-    if (!ITEMS.length) $('.filters').hidden = true;
+    if (!ITEMS.length) $('.sortbar').hidden = true;
   }
 
   function renderShop() {
@@ -376,11 +397,47 @@
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   /* ------------------------------------------------------------------
+     Hero reel: a slow, endless, seamless loop of random works
+     ------------------------------------------------------------------ */
+  function reel() {
+    const track = $('#reelTrack');
+    const pool = ITEMS.filter((w) => w.thumb || w.image);
+    if (!track || !pool.length) { const r = $('.reel'); if (r) r.hidden = true; return; }
+    for (let n = pool.length - 1; n > 0; n--) { const k = Math.floor(Math.random() * (n + 1)); [pool[n], pool[k]] = [pool[k], pool[n]]; }
+    const set = pool.map((w) => `<img src="${esc(w.thumb || w.image)}" alt="" style="aspect-ratio: 1 / ${w.ratio || 1.25}" decoding="async">`).join('');
+    track.innerHTML = set + set;                       // two identical halves = no visible seam
+    track.querySelectorAll('img').forEach((im) => {
+      if (im.complete) im.classList.add('in'); else im.addEventListener('load', () => im.classList.add('in'), { once: true });
+    });
+    if (reduceMotion || !track.animate) return;
+
+    const SPEED = 34;                                  // px per second
+    let anim = null, dur = 0;
+    function start() {
+      const half = track.scrollWidth / 2;
+      if (!half) return;
+      const next = (half / SPEED) * 1000;
+      if (!anim) {
+        dur = next;
+        anim = track.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-50%)' }], { duration: dur, iterations: Infinity, easing: 'linear' });
+      } else if (Math.abs(next - dur) > 50) {          // resized: keep the same spot in the loop
+        const p = (anim.currentTime % dur) / dur;
+        dur = next;
+        anim.effect.updateTiming({ duration: dur });
+        anim.currentTime = p * dur;
+      }
+    }
+    start();
+    new ResizeObserver(start).observe(track);
+  }
+
+  /* ------------------------------------------------------------------
      Init
      ------------------------------------------------------------------ */
   fillSite();
   renderShop();
   renderGrid();
   renderMints();
+  reel();
   fromHash();
 })();

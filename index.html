@@ -40,6 +40,7 @@
 
   <main>
     <section class="hero" id="top">
+      <div class="reel" aria-hidden="true"><div class="reel-mask"><div class="reel-track" id="reelTrack"></div></div></div>
       <div class="hero-copy">
         <h1 class="name"><img class="wordmark" src="assets/khaleb-herrington.svg" alt="Khaleb Herrington" width="982" height="647"></h1>
         <p class="lede">Tattoos and ink drawings in black, shadow and hairline detail. Original pieces are minted on Manifold. Shirts and prints are in the shop.</p>
@@ -49,15 +50,18 @@
     <section class="section" id="work" aria-labelledby="workTitle">
       <div class="section-head">
         <h2 id="workTitle">Work</h2>
-        <div class="filters" role="group" aria-label="Filter work">
-          <button type="button" data-filter="all" aria-pressed="true">Everything</button>
-          <button type="button" data-filter="tattoo" aria-pressed="false">Tattoos</button>
-          <button type="button" data-filter="art" aria-pressed="false">Artwork</button>
-          <button type="button" data-filter="sale" aria-pressed="false">For sale</button>
+        <div class="sortbar">
+          <div class="seg" role="group" aria-label="Sort work by">
+            <span class="seg-label">Sort by</span>
+            <button type="button" data-sort="time" aria-pressed="true">Time</button>
+            <button type="button" data-sort="collection" aria-pressed="false">Collection</button>
+            <button type="button" data-sort="medium" aria-pressed="false">Medium</button>
+          </div>
+          <button type="button" class="dir" id="dir" aria-label="Reverse the order">Newest first</button>
         </div>
       </div>
       <p class="count" id="count" aria-live="polite"></p>
-      <div class="grid" id="grid"></div>
+      <div class="groups" id="grid"></div>
       <noscript><p class="empty">This portfolio needs JavaScript to load the work.</p></noscript>
     </section>
 
