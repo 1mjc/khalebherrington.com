@@ -24,7 +24,7 @@
   --mist-dim: #6f6c8e;
 
   --display: 'Aquiline Two', 'IM Fell English', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --body: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --body: 'EB Garamond', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
   --max: 1480px;
@@ -44,13 +44,14 @@ html.lock { overflow: hidden; }
 
 body {
   font-family: var(--body);
-  font-weight: 300;
-  font-size: 1.0625rem;
+  font-weight: 400;
+  font-size: 1.15rem;
   line-height: 1.65;
   min-height: 100vh;
   background: var(--void);
 }
 
+[hidden] { display: none !important; }
 img { display: block; max-width: 100%; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
@@ -104,10 +105,6 @@ button { font: inherit; color: inherit; }
   padding: 7rem var(--gutter) clamp(2.5rem, 7vh, 5rem);
   overflow: hidden;
 }
-#ink {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  pointer-events: none;
-}
 .hero-copy { position: relative; max-width: var(--max); width: 100%; margin: 0 auto; }
 
 .name { line-height: 0; filter: url(#bleed); }
@@ -160,7 +157,7 @@ button { font: inherit; color: inherit; }
 .filters button[aria-pressed="true"] { color: var(--void); background: var(--bone); border-color: var(--bone); }
 .filters button[data-filter="sale"][aria-pressed="true"] { background: var(--mist); border-color: var(--mist); }
 
-.count { margin-top: 1rem; color: var(--ash); font-size: .95rem; min-height: 1.65em; }
+.count { margin-top: 1.75rem; color: var(--ash); font-size: .95rem; min-height: 1.65em; }
 
 /* ---------- Grid ---------- */
 

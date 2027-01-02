@@ -134,6 +134,7 @@
   /* ------------------------------------------------------------------
      State & helpers
      ------------------------------------------------------------------ */
+  const kindYear = (w) => [KIND[w.kind], w.year].filter(Boolean).join(', ');
   const hasSale = (w) => w.mint && w.mint.status === 'available';
   const hasMint = (w) => Boolean(w.mint);
   let filter = 'all';
@@ -175,11 +176,18 @@
           </span>
           <span class="card-meta">
             <span class="card-title">${esc(w.title)}</span>
-            <span class="card-sub">${esc(KIND[w.kind] || '')}, ${esc(w.year)}</span>
+            <span class="card-sub">${esc(kindYear(w))}</span>
           </span>
         </button>
       </article>`).join('');
   }
+
+  document.querySelectorAll('.filters button[data-filter]').forEach((b) => {
+    const f = filters[b.dataset.filter];
+    if (f && !ITEMS.some(f)) b.hidden = true;
+  });
+  const shown = document.querySelectorAll('.filters button:not([hidden])');
+  if (shown.length <= 2) $('.filters').hidden = true;
 
   $('.filters').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-filter]');
@@ -262,7 +270,7 @@
     current = w;
     $('#pImg').src = imgFor(w);
     $('#pImg').alt = w.alt || w.title;
-    $('#pKind').textContent = `${KIND[w.kind] || ''}, ${w.year}`;
+    $('#pKind').textContent = kindYear(w);
     $('#pTitle').textContent = w.title;
     $('#pFacts').innerHTML = (w.details || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
     $('#pMint').innerHTML = mintBox(w);
@@ -368,63 +376,11 @@
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   /* ------------------------------------------------------------------
-     Hero: smoke-ink drops that follow the pointer and slowly dissolve
-     ------------------------------------------------------------------ */
-  function inkHero() {
-    const hero = $('.hero'), cv = $('#ink'), g = cv.getContext('2d');
-    let W = 0, H = 0, dpr = 1, drops = [], raf = 0, idle = 0, lx = -999, ly = -999;
-
-    function size() {
-      dpr = Math.min(devicePixelRatio || 1, 1.5);
-      W = hero.clientWidth; H = hero.clientHeight;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    function drop(x, y, big) {
-      drops.push({ x, y, r: big ? 26 : 9, grow: big ? 0.8 : 0.35, life: big ? 320 : 170, age: 0, a: big ? 0.2 : 0.1 });
-      if (drops.length > 170) drops.shift();
-    }
-    function paint() {
-      g.clearRect(0, 0, W, H);
-      g.globalCompositeOperation = 'lighter';
-      for (const d of drops) {
-        const k = 1 - d.age / d.life; if (k <= 0) continue;
-        const rad = d.r, a = d.a * k * k;
-        const gr = g.createRadialGradient(d.x, d.y, 0, d.x, d.y, rad);
-        gr.addColorStop(0, `rgba(190,186,225,${a})`); gr.addColorStop(1, 'rgba(190,186,225,0)');
-        g.fillStyle = gr; g.beginPath(); g.arc(d.x, d.y, rad, 0, 6.2832); g.fill();
-      }
-    }
-    function tick() {
-      for (const d of drops) { d.age++; d.r += d.grow * (1 - (d.age / d.life) * 0.7); d.y -= 0.06; }
-      drops = drops.filter((d) => d.age < d.life);
-      paint();
-      raf = requestAnimationFrame(tick);
-    }
-    function start() { if (!raf && !reduceMotion) { raf = requestAnimationFrame(tick); idle = setInterval(() => drop(Math.random() * W, H * (0.2 + Math.random() * 0.7), true), 1800); } }
-    function stop() { cancelAnimationFrame(raf); raf = 0; clearInterval(idle); }
-
-    size();
-    addEventListener('resize', () => { size(); if (reduceMotion) seedStatic(); });
-    hero.addEventListener('pointermove', (e) => {
-      const b = hero.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-      if (Math.hypot(x - lx, y - ly) > 16) { lx = x; ly = y; drop(x, y, false); }
-    });
-    hero.addEventListener('pointerdown', (e) => { const b = hero.getBoundingClientRect(); drop(e.clientX - b.left, e.clientY - b.top, true); });
-
-    function seedStatic() { drops = []; for (let i = 0; i < 6; i++) { drop(W * (0.1 + Math.random() * 0.8), H * (0.15 + Math.random() * 0.6), true); drops[i].age = 40; drops[i].r = 120 + Math.random() * 120; } paint(); }
-    if (reduceMotion) seedStatic();
-
-    new IntersectionObserver(([en]) => (en.isIntersecting ? start() : stop()), { threshold: 0 }).observe(hero);
-  }
-
-  /* ------------------------------------------------------------------
      Init
      ------------------------------------------------------------------ */
   fillSite();
   renderShop();
   renderGrid();
   renderMints();
-  inkHero();
   fromHash();
 })();
